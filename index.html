@@ -176,6 +176,12 @@ details[open] summary::after{content:" ▲"}
 .snow .qpanel .lab{margin-top:10px}
 .snow .snPrice{display:flex;gap:8px;align-items:center}
 .snow .snPrice input{flex:1;min-width:0}
+/* 空の値札＝最初に打つ場所なので白。打てばふつうの色に戻る。🔴 color も要る＝無いと打つ前の縦棒が白地に白で見えない */
+.snow .snPrice input:placeholder-shown{background:#eef3ff;border-color:#fff;color:#12151d}
+.snow .snPrice input:placeholder-shown:focus{border-color:#5b8fd6}
+.snow .snPrice input::placeholder{color:#2a3a5c;font-size:16px;font-weight:bold}
+/* 買った後＝打てない（snowPriceLock）と、触る前に分かるように点線で薄く */
+.snow .snPrice input:read-only{background:transparent;border-style:dashed;color:#9aa3b5}
 .snow .snPrice .chip{flex:none;min-height:50px}
 .snow .half .btn{flex:1;min-width:0;padding:12px 4px;font-size:14px}
 .snow input[type=date],.snow select{width:100%;min-width:0;background:#1e2330;border:2px solid #333a4a;border-radius:10px;padding:11px;
@@ -1228,7 +1234,7 @@ function snowJudge(f, ratePct) {
   var cls = "", badge = "", big = "", ms = missing.join("と");
   if (boardBad) { cls = "bad"; badge = "見送り"; big = boardBad; }
   else if (minus) { cls = "mid"; badge = "直してください"; big = "0以下の数字があります"; }
-  else if (!sell) { cls = "mid"; badge = "あと少し"; big = "④ 売れた値段を入れる"; }
+  else if (!sell) { cls = "mid"; badge = "あと少し"; big = prices.every(function (v) { return v === null; }) ? "① 板の値札を入れる" : "④ 売れた値段を入れる"; }
   else if (missing.length && left <= 0) { cls = "bad"; badge = "見送り"; big = "残りに使えるお金がない"; }
   else if (missing.length && room <= 0) { cls = "mid"; badge = "目標に届かない"; big = "損をしない上限 " + ms + "に" + yen(left) + "円"; }
   else if (missing.length) {
@@ -2818,7 +2824,7 @@ function snowPriceLock(i) {
 }
 function startSnow() {
   SNOW_PARTS.forEach(function (n, i) {
-    el("snP" + i).innerHTML = '<div class="snPrice"><input id="snIn' + i + '" type="number" inputmode="numeric" placeholder="値札"><div class="chips" id="snB' + i + '" style="margin-top:0"></div></div>'
+    el("snP" + i).innerHTML = '<div class="snPrice"><input id="snIn' + i + '" type="number" inputmode="numeric" placeholder="まずここに値札"><div class="chips" id="snB' + i + '" style="margin-top:0"></div></div>'
       + '<div class="half hidden" id="snW' + i + '" style="margin-top:8px"><input id="snDay' + i + '" type="date" aria-label="買った日"><input id="snShop' + i + '" type="text" placeholder="買った店"></div>'
       + '<div class="sm2 hidden" id="snL' + i + '">値札を直すときは、✅を外してから</div><button class="btn hidden" id="snX' + i + '" type="button" style="margin-top:8px"></button>'
       + '<div class="lab"><span>' + (i ? "1つでもあれば、この" + n + "は見送り" : "1つでもあれば見送り") + '</span></div><div class="chips" id="snR' + i + '"></div><div class="chips" id="snN' + i + '"></div>'
