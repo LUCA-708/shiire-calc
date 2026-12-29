@@ -163,6 +163,42 @@ details[open] summary::after{content:" ▲"}
         border-radius:9px;padding:1px 6px;font-weight:bold}
 .expcats{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .expcats .chip{flex:none;padding:8px 10px}
+/* 🏂 スノボ（2026-12-29）。土台と札の色は既存の部品と同じ。指で押しやすいよう札は高さ44px以上 */
+.snow{padding-bottom:104px}
+.snow .chips{flex-wrap:wrap}
+.snow .chip{flex:1 1 auto;min-height:44px;padding:6px 10px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+.snow .chip.red[aria-pressed="true"]{background:#2c1618;border-color:#e05561;color:#ffb3b3}
+.snow .chip.ok[aria-pressed="true"]{background:#173326;border-color:#2ecc71;color:#a8e6b8}
+.snow .snHole .chip{flex:1 1 45%}
+.snow .chip svg{width:26px;height:26px;flex:none}
+.snow summary{display:flex;align-items:center;gap:6px;min-height:44px}
+.snow summary b{flex:1;text-align:right;font-size:13px}
+.snow .qpanel .lab{margin-top:10px}
+.snow .snPrice{display:flex;gap:8px;align-items:center}
+.snow .snPrice input{flex:1;min-width:0}
+.snow .snPrice .chip{flex:none;min-height:50px}
+.snow .half .btn{flex:1;min-width:0;padding:12px 4px;font-size:14px}
+.snow input[type=date],.snow select{width:100%;min-width:0;background:#1e2330;border:2px solid #333a4a;border-radius:10px;padding:11px;
+     font-size:16px;color:#fff;font-family:inherit;-webkit-appearance:none;appearance:none;color-scheme:dark}
+.snSeason{background:#132a1f;border:1px solid #2ecc71;border-radius:9px;padding:8px 10px;font-size:13px;color:#a8e6b8;margin-bottom:8px}
+.snSeason.mid{background:#3a2f1a;border-color:#c79a3a;color:#ffd479}
+.snSeason.bad{background:#2c1618;border-color:#e05561;color:#ffb3b3}
+.res.mid,.snBar.mid{background:#3a2f1a;border-color:#c79a3a}
+.res.mid .badge,.snBar.mid .badge{background:#e0b33a;color:#2a1f05}
+.snBar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#132a1f;border-top:2px solid #2ecc71;
+       padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+.snBar>div{max-width:432px;margin:0 auto}
+.snBar.bad{background:#2c1618;border-color:#e05561}
+.snBar.bad .badge{background:#e05561;color:#2a0c0f}
+.snBar .big{font-size:18px;margin-top:3px}
+.snBar.mid .big{color:#ffd479}
+.snBar.bad .big{color:#ff8b95}
+.snDraft{padding:9px 0;border-bottom:1px dashed #2c3243;color:#c2cad9;line-height:1.5}
+.snDraft:last-child{border-bottom:none}
+.snow #snMsg{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:6;margin:0 0 8px}
+.snow input:read-only{opacity:.65}
+.snBar .snAsk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snTable{width:100%;height:110px;background:#0f1218;border:1px solid #2c3243;border-radius:8px;color:#c2cad9;font-size:16px;padding:8px;font-family:inherit}
 /* 「▸ 前の ✅済 N件を見る」の行。控えと経費で共通 */
 .foldrow{margin-top:6px;padding:6px 0;text-align:center;font-size:11.5px;color:#8a93a5;
          border:1px dashed #3b4354;border-radius:8px;cursor:pointer;user-select:none}
@@ -192,6 +228,8 @@ details[open] summary::after{content:" ▲"}
   <!-- 🔴 未コピーの印は「経費」タブ側に付ける。2枚のタブはどちらの画面でも見えているので、
        計算機タブに付けても気づきやすさは変わらず、何の件数か分からなくなるだけ（2026-09-17 修正） -->
   <div class="ptab" role="tab" data-page="exp"  aria-selected="false">💴 経費<span class="pbadge hidden" id="expBadge"></span></div>
+  <!-- 印＝そろっていない「作りかけ」の件数 -->
+  <div class="ptab" role="tab" data-page="snow" aria-selected="false">🏂 スノボ<span class="pbadge hidden" id="snowBadge"></span></div>
 </div>
 
 <div id="pageCalc">
@@ -379,6 +417,83 @@ details[open] summary::after{content:" ▲"}
   貼り付け先＝パソコンの sales_manager「経費を貼り付けて取り込む」
 </div>
 </div><!-- /#pageExp -->
+
+<!-- 🏂 スノーボードの仕入れ判断（2026-12-29）。判定の中身は CALC の snow… にある＝ここは入れ物だけ。
+     控えの一覧と「PC へ送る」は 🧮 タブの物を使う（同じ箱・同じ送り方）。 -->
+<div id="pageSnow" class="snow hidden">
+<h1>🏂 スノボ仕入れ判断</h1>
+<div id="snMsg" class="msg hidden"></div>
+<div class="snSeason" id="snSeason"></div>
+<button class="btn" id="snNext" type="button">🔄 次の板（空にする）</button>
+<button class="btn hidden" id="snJump" type="button" style="margin-top:8px"></button>
+
+<div class="row" style="margin-top:12px">
+  <div class="lab"><span>売る所と売り方</span><span class="mem">🔸覚える</span></div>
+  <div class="chips" id="snPlat"></div>
+  <div class="chips" id="snHow"></div>
+</div>
+
+<details id="snC0" open><summary><span>① 板</span><b id="snS0"></b></summary><div class="qpanel">
+  <div id="snP0"></div>
+  <div class="lab"><span>穴に青い物や金具の跡</span></div><div class="chips" id="snUsed"></div>
+  <div class="lab"><span>バインを付ける穴の形</span></div><div class="chips snHole" id="snHole"></div>
+</div></details>
+<details id="snC1"><summary><span>② バイン</span><b id="snS1"></b></summary><div class="qpanel">
+  <div id="snP1"></div>
+  <div class="lab"><span>部品を足せば使える</span></div><div class="chips" id="snLack"></div>
+  <div class="lab"><span>メーカー（板に付くか）</span></div><select id="snMk"></select>
+  <div class="sm" id="snFit"></div>
+</div></details>
+<details id="snC2"><summary><span>③ ブーツ</span><b id="snS2"></b></summary><div class="qpanel">
+  <div id="snP2"></div>
+  <div class="sm">バインに当てて、かかとが収まるかを見る</div>
+</div></details>
+
+<div class="row">
+  <div class="lab"><span>④ メーカーとモデル名</span><span class="mem" id="snRank"></span></div>
+  <input id="snName" type="text" placeholder="例：メーカー モデル 156">
+  <div class="sm" id="snLen"></div>
+  <div class="half" style="margin-top:8px">
+    <button class="btn" id="snFindM" type="button">🔎 メルカリの売り切れ</button>
+    <button class="btn" id="snFindA" type="button">🔎 オークファン</button>
+  </div>
+  <div class="sm" id="snFindMsg"></div>
+</div>
+<div class="row">
+  <div class="lab"><span id="snSellLab"></span></div>
+  <input id="snSell" type="number" inputmode="numeric" placeholder="例：40000">
+  <div class="lab" style="margin-top:9px"><span>売れた履歴は何件あった？</span></div>
+  <div class="chips" id="snHist"></div>
+  <div class="chips" id="snCheap"></div>
+  <div class="chips" id="snLow"></div>
+</div>
+<details id="snShipBox"><summary><span>⑤ 送料・袋・部品</span><b id="snShipNow"></b></summary><div class="qpanel">
+  <div id="snShipRow"><div class="lab"><span>送料（らくらくメルカリ便）</span></div><div class="chips" id="snShip"></div>
+    <div class="sm2">ヤマトの板の運賃は180。らくらくメルカリ便でも同じか・ブーツを一緒に入れた大きさは未確認＝迷ったら200。発送は営業所か集荷だけ</div></div>
+  <div class="lab" style="margin-top:9px"><span>ヤマトの専用カバー</span><span class="mem">🔸覚える</span></div><div class="chips" id="snCover"></div>
+  <div class="half" style="margin-top:9px">
+    <div class="row"><div class="lab"><span>板のバッグ</span></div><input id="snBag" type="number" inputmode="numeric" placeholder="空＝0円"></div>
+    <div class="row"><div class="lab"><span>ネジなどの部品</span></div><input id="snExtra" type="number" inputmode="numeric" placeholder="空＝0円"></div>
+  </div>
+</div></details>
+<div class="row"><div class="lab"><span>残したい利益</span><span class="mem">🔸覚える</span></div><div class="chips" id="snGoal"></div></div>
+
+<div class="res" id="snRes"></div>
+<button class="btn" id="snPark" type="button" style="margin-top:10px">🧩 作りかけで残す</button>
+<button class="btn" id="snKeep" type="button" style="margin-top:8px"></button>
+
+<div class="explist hidden" id="snBox">
+  <div class="lab"><span>🧩 作りかけのセット</span><span id="snCount"></span></div>
+  <div id="snList"></div>
+  <div class="expsum" id="snSum"></div>
+</div>
+
+<details id="snRankBox" style="margin-top:12px"><summary><span>⚙ 自分用のブランド表</span><b>この端末だけ</b></summary><div class="qpanel">
+  <textarea class="snTable" id="snTable" placeholder="メーカー名=S"></textarea>
+  <div class="sm2">1行に「名前=段」。この iPhone の中だけに残り、どこにも送りません</div>
+</div></details>
+</div><!-- /#pageSnow -->
+<div class="snBar hidden" id="snBar"></div>
 
 <script>
 "use strict";
@@ -682,6 +797,7 @@ function keepKey(date, seq, device) {
  *  🔴 **なぜ送るときに足すのか**＝鍵は「控える」瞬間に連番が決まる＝**文を作った後**にしか存在しない。
  *     さらにこの形なら、**鍵が無いまま控えてある古い品も、送るときに自動で鍵が付く**。
  *  🔴 **買った日は鍵の中の日付と必ず同じ**＝どちらも同じ `it.d` から作る。別々に組み立てない
+ *     （例外は `it.b`＝🏂 スノボ。何日もかけてそろえるので、鍵は控えた日・買った日は最初の部品の日）
  *     （片方だけ直すと静かにズレるため。テストで一致を縛る）。
  *  🔴 **この文は Task Desk の「やること」にもなる**。Task Desk は `@`期限 `#`カテゴリ `!`優先度 を拾うが、
  *     鍵に使う字は `b` ／ 英数字4文字 ／ 数字 ／ `|` だけ＝**勝手に期限やカテゴリは付かない**。
@@ -690,7 +806,7 @@ function keepKey(date, seq, device) {
 function sendLine(it) {
   var text = String((it && it.t) || "");
   if (!it || !it.k || text.indexOf("／ 鍵：") >= 0) return text;
-  var day = String(it.d || "");
+  var day = String(it.b || it.d || "");   // b＝買った日（🏂 のセットだけ・控えた日より前のことがある）
   return text + (day ? " ／ 買った日：" + day : "") + " ／ 鍵：" + it.k;
 }
 
@@ -856,6 +972,9 @@ var SHIP_TABLE = {
     { n: "宅急便 120", p: 1200, box: 0, sz: 120, th: SHIP_ANY, wt: 15, grp: "宅急便", star: true, c: "3辺120cm・15kgまで" },
     { n: "宅急便 140", p: 1450, box: 0, sz: 140, th: SHIP_ANY, wt: 20, grp: "宅急便", star: true, c: "3辺140cm・20kgまで" },
     { n: "宅急便 160", p: 1700, box: 0, sz: 160, th: SHIP_ANY, wt: 25, grp: "宅急便", star: true, c: "3辺160cm・25kgまで" },
+    // 180・200＝公式ヘルプ136（2026-12-29 確認）。3辺160cmを超える荷物は営業所の窓口か集荷だけ・1辺170cmまで
+    { n: "宅急便 180", p: 2100, box: 0, sz: 180, th: SHIP_ANY, wt: 30, grp: "宅急便", star: true, c: "3辺180cm・30kgまで・営業所か集荷だけ" },
+    { n: "宅急便 200", p: 2500, box: 0, sz: 200, th: SHIP_ANY, wt: 30, grp: "宅急便", star: true, c: "3辺200cm・30kgまで・営業所か集荷だけ" },
     { n: "ゆうパック 60",  p: 750,  box: 0, sz: 60,  th: SHIP_ANY, wt: 25, grp: "ゆうパック", star: false, c: "3辺60cm・25kgまで" },
     { n: "ゆうパック 80",  p: 870,  box: 0, sz: 80,  th: SHIP_ANY, wt: 25, grp: "ゆうパック", star: false, c: "3辺80cm・25kgまで" },
     { n: "ゆうパック 100", p: 1070, box: 0, sz: 100, th: SHIP_ANY, wt: 25, grp: "ゆうパック", star: false, c: "3辺100cm・25kgまで" },
@@ -868,11 +987,11 @@ var SHIP_TABLE = {
   yahoo: []
 };
 // 大きさの札。SHIP_ANY＝「それ以上」（どの送り方にも入らない＝手で入れる）
-var SHIP_SIZES = [40, 60, 80, 100, 120, 140, 160, SHIP_ANY];
+var SHIP_SIZES = [40, 60, 80, 100, 120, 140, 160, 180, 200, SHIP_ANY];
 var SHIP_THICKS = [2, 3, 5, 7, SHIP_ANY];
 // 🔴 2026-11-06：15・20・25 を足した（前は〜10kg まで＝宅急便120〜160・ゆうパックの重い荷物を選べなかった）。
-//    25kg を超える送り方は表に無い＝札も作らない（手で送料を入れる）
-var SHIP_WEIGHTS = [1, 2, 5, 10, 15, 20, 25];
+//    30kg を超える送り方は表に無い＝札も作らない（手で送料を入れる）
+var SHIP_WEIGHTS = [1, 2, 5, 10, 15, 20, 25, 30];
 // 梱包材の上乗せ（D・ヤフオクの③）。⚠ 金額は仮＝実際と違えば直す
 var SHIP_PACKS = [{ n: "なし", p: 0 }, { n: "袋", p: 30 }, { n: "箱(小)", p: 70 }, { n: "箱(中)", p: 150 }];
 
@@ -963,6 +1082,342 @@ function readStore(store, key, wantArray, now) {
   }
   try { store.removeItem(key); } catch (e) { /* 消せなくても退避はある＝次に読むとき別名でもう一度退避する */ }
   return { value: empty(), note: bk };
+}
+
+// ── 🏂 スノーボードの仕入れ判断（2026-12-29）──────────────────────
+// 板・バイン（ビンディング）・ブーツを別々の店でそろえ、1セットで売るときの足し算と判定。
+// 🔴 緑（買ってよさそう）は「確かめる事」が1つも残っていないときだけ。未確認は緑にしない。
+// 🔴 このページは誰でも開ける＝ブランドの良し悪しの表は書かない（使う人が自分の端末に貼る）。
+// 入力は1つの塊（snowBlank の形）で受け取る＝画面を読まない＝試験が届く。
+var SNOW_PARTS = ["板", "バイン", "ブーツ"];
+var SNOW_HOLES = [["4x4", "4つ穴・間が広い"], ["2x4", "4つ穴・間が細かい"], ["3d", "ひし形に並ぶ穴"],
+                  ["ch", "細長い溝だけ"], ["old", "溝からボルトが出ている"]];
+// 1つでもあればその部品は見送り／直せる・値下げで売れる（部品ごと）
+var SNOW_RED = [
+  ["裏まで届くひび", "ふちの金属の割れ・変形", "ふちの金属が全周丸い", "硬いブーツ用（アルペン）", "子供用の板だけ"],
+  ["つま先の下の部品が欠け", "ベルトの根元の裂け", "アルペン用"],
+  ["ワイヤー周りの破れ・剥がれ", "ダイヤルが動かない", "アルペン用"]
+];
+var SNOW_YEL = [["表面の傷", "表面の剥がれ", "ふちのサビ", "白いワックス"], ["すれ・色はげ"], ["すれ・汚れ"]];
+var SNOW_MAKERS = [["BR", "BURTON「Re:Flex」の字がある"], ["BE", "BURTON EST（底に円い板が無い）"],
+  ["BO", "BURTON どちらか分からない・古い"], ["FLUX", "FLUX"], ["UNION", "UNION"], ["SALOMON", "SALOMON"],
+  ["K2", "K2"], ["RIDE", "RIDE"], ["FLOW", "FLOW"], ["NITRO", "NITRO"], ["X", "その他・分からない"]];
+// 付くか：1＝付く／0＝付かない／文字＝条件つき（黄色）／**無い組＝未確認（黄色）**。
+// 🔴 メーカーの公式のページを開いて確かめた組だけを書く（2026-12-29）。推測で 1 を足さない。
+//    1 にするのは、公式が「追加の部品なしで付く」と書いている組だけ（別売りの円い板が要る組は文字）
+var SNOW_FIT = {
+  BR: { "4x4": 1, "2x4": 1, "3d": "ひし形の穴用の円い板（別売り）が要る＝付いているか見る",
+        ch: "溝用の円い板（別売り）が要る＝付いているか見る" },
+  BE: { "4x4": 0, "2x4": 0, "3d": 0, ch: 1 }, BO: {},
+  FLUX: { "3d": "専用の円い板は廃番＝付いていなければ付かない", ch: "付属の円い板（マルチディスク）があれば付く＝あるか見る" },
+  UNION: { "4x4": "円い板の種類による（小型の Mini は付かない）＝板に当ててみる", "2x4": "今の型の円い板なら付く・古い型は未確認＝板に当ててみる",
+           "3d": "付く機種が限られる＝板に当ててみる", ch: 1 },
+  SALOMON: {}, K2: {}, RIDE: {}, FLOW: {}, NITRO: {}, X: {}
+};
+
+function snowBlank() {
+  function part() { return { p: "", b: false, d: "", t: "", red: [], yel: [], none: false }; }
+  return { id: 0, plat: "mercari", how: 3, parts: [part(), part(), part()], hole: "", used: false, lack: false,
+           mk: "", name: "", sell: "", hist: "", cheap: false, low: false, sells: {},
+           ship: 2100, cover: 600, bag: "", extra: "", goal: 10000 };
+}
+/** 入力の字 → 整数。空は null（0 と区別する）。 */
+function snowNum(v) {
+  if (v === null || v === undefined || String(v).trim() === "") return null;
+  var n = Number(v);
+  return isFinite(n) ? Math.trunc(n) : null;
+}
+/** 板の穴とメーカーから、付くか。→ [ok｜bad｜mid｜un, 文] */
+function snowFit(hole, mk) {
+  if (!hole || !mk) return ["un", "板の穴の形（①）とメーカー（②）を選ぶ"];
+  if (hole === "old") return ["mid", "旧型の板＝専用の部品が手に入りにくい"];
+  var r = (SNOW_FIT[mk] || {})[hole];
+  if (r === 1) return ["ok", "付く"];
+  if (r === 0) return ["bad", "この板には付かない"];
+  return r ? ["mid", r] : ["un", "未確認＝店の人に聞くか、板に当てて確かめる"];
+}
+/** 商品名の中の板の長さ（cm）。無ければ 0。全角の数字・「170W」も読む。2つあれば長い方（送れない方を見落とさない）。 */
+function snowLen(name) {
+  var re = /(?:^|\D)(1[2-9]\d)(?!\d)/g, s = String(name || "").normalize("NFKC"), best = 0, m;
+  while ((m = re.exec(s))) best = Math.max(best, Number(m[1]));
+  return best;
+}
+function snowLenNote(name) {
+  var L = snowLen(name);
+  if (!L) return "";
+  var tall = L <= 150 ? L + 10 : (L + 15 < 175 ? L + 15 : L + 20);
+  return L + "cm＝" + (L > 155 ? "男性の売れ筋より長め" : L >= 150 ? "男性の売れ筋" : L >= 145 ? "女性の売れ筋の前後" : "短め")
+    + "・身長" + tall + "cm前後";
+}
+/** その日の仕入れ・売りの向き。→ {cls, text} */
+function snowSeason(today) {
+  var m = Number(String(today).slice(5, 7)), d = Number(String(today).slice(8, 10)), r = null;
+  if (m === 12 || m === 1) r = ["◎", "◎", ""];
+  else if (m >= 9) r = ["◎", "○", ""];
+  else if (m === 2 || (m === 3 && d <= 10)) r = ["○", "◎", ""];
+  else if (m === 3) r = ["△", "○", "mid"];
+  else if (m === 4) r = ["△", "△", "bad"];
+  else if (m === 5) r = ["−", "−", "bad"];
+  return r ? { cls: r[2], text: "📅 " + m + "月＝仕入れ " + r[0] + " ／ 売り " + r[1] }
+           : { cls: "mid", text: "📅 " + m + "月＝シーズン外（目安の材料なし）" };
+}
+/** 自分用の表（1行に「名前=段」）から段を引く。長い名前を先に当てる。無ければ ""。 */
+function snowRank(table, name) {
+  var nm = String(name || "").normalize("NFKC").toUpperCase(), best = "", rank = "";
+  String(table || "").split("\n").forEach(function (line) {
+    var i = line.search(/[=＝]/);
+    if (i < 1) return;
+    var k = line.slice(0, i).normalize("NFKC").trim().toUpperCase();
+    if (k && nm.indexOf(k) >= 0 && k.length > best.length) { best = k; rank = line.slice(i + 1).trim(); }
+  });
+  return rank;
+}
+/** その部品が見送りになる理由（無ければ ""）。i＝0 板／1 バイン／2 ブーツ */
+function snowBad(f, i) {
+  var p = f.parts[i];
+  if (p.red.length) return p.red[0];
+  if (i === 1 && f.mk) { var fit = snowFit(f.hole, f.mk); if (fit[0] === "bad") return fit[1]; }
+  return "";
+}
+/** 買った部品（✅と値札がある物）。売り方の数に関係なく3つとも見る＝買った物を落とさない。 */
+function snowOwn(f) {
+  var out = [];
+  f.parts.forEach(function (p, i) {
+    var c = snowNum(p.p);
+    if (p.b && c > 0) out.push({ i: i, n: SNOW_PARTS[i], c: c, d: p.d, t: p.t, why: snowBad(f, i) });
+  });
+  return out;
+}
+/** ✅を押したのに値札が正しく入っていない部品の名前。🔴 残っている間は画面を空にしない＝買った記録を黙って捨てない */
+function snowHalf(f) {
+  return SNOW_PARTS.filter(function (n, i) { return f.parts[i].b && !(snowNum(f.parts[i].p) > 0); });
+}
+
+/** 判定。ratePct＝売る所の手数料の率。→ {cls, badge, big, ask, no, notes, paid, left, missing, canKeep, canPark}
+ *  cls … ""＝緑／mid＝黄／bad＝赤。ask＝確かめる事（1つでもあれば緑にしない）。 */
+function snowJudge(f, ratePct) {
+  var yahoo = f.plat === "yahoo", how = f.how, sell = snowNum(f.sell);
+  var bag = snowNum(f.bag), extra = snowNum(f.extra), prices = f.parts.map(function (p) { return snowNum(p.p); });
+  var ask = [], no = [], notes = [], missing = [], paid = Math.max(0, extra || 0), fit = snowFit(f.hole, f.mk);
+  var boardBad = snowBad(f, 0), half = snowHalf(f);
+  if (half.length) ask.push("✅を押した" + half.join("と") + "の値札を入れる");
+  for (var i = 0; i < how; i++) {
+    var why = snowBad(f, i), has = prices[i] !== null;
+    if (i > 0 && why && (has || f.parts[i].red.length || f.mk)) { no.push(SNOW_PARTS[i] + "：" + why); has = false; }
+    if (has) paid += prices[i]; else missing.push(SNOW_PARTS[i]);
+    if (has && !why && !f.parts[i].none) ask.push(SNOW_PARTS[i] + "の状態（" + "①②③".charAt(i) + "）＝見たら「どれも無い」を押す");
+  }
+  var minus = [sell, bag, extra].concat(prices).some(function (v) { return v !== null && v < 0; }) || sell === 0;
+  if (prices[0] !== null && !f.hole) ask.push("板の穴の形（①）");
+  if (f.hole === "old") ask.push(fit[0] === "mid" ? fit[1] : "旧型の板＝専用の部品が手に入りにくい");
+  if (how > 1) {
+    if (f.lack && !(extra > 0)) ask.push("ネジなどの部品代（⑤）を入れる");
+    if (f.hole && f.hole !== "old" && !snowBad(f, 1) && (prices[1] !== null || f.mk) && fit[0] !== "ok") ask.push("バインが付くか：" + fit[1]);
+  }
+  if (!yahoo && prices[0] !== null && !snowLen(f.name)) ask.push("板の長さ（④に 156 のように入れる）＝長い板は送れない");
+  if (!yahoo && snowLen(f.name) >= 165) ask.push("長い板＝包んで170cm以内か（超えるとメルカリ便で送れない）");
+  if (f.hist === "") ask.push("売れた履歴の件数（④）");
+  if (f.hist === "0") ask.push("売れた履歴が0件＝値段の根拠なし");
+  if (f.hist === "1") ask.push("売れた履歴が1件だけ＝もう1件探す");
+  if (f.cheap) ask.push("もっと安い売れ残りがある＝その値段では売れにくい");
+  var yel = snowYel(f);
+  if (yel.length && !f.low) ask.push(yel.join("・") + "＝下げた値段か（④）");
+
+  var fee = sell > 0 ? referralFee(sell, ratePct, 0) : 0, ship = yahoo ? 0 : f.ship, pack = f.cover + Math.max(0, bag || 0);
+  var left = sell > 0 ? sell - fee - ship - pack - paid : 0, room = left - f.goal;
+  var cls = "", badge = "", big = "", ms = missing.join("と");
+  if (boardBad) { cls = "bad"; badge = "見送り"; big = boardBad; }
+  else if (minus) { cls = "mid"; badge = "直してください"; big = "0以下の数字があります"; }
+  else if (!sell) { cls = "mid"; badge = "あと少し"; big = "④ 売れた値段を入れる"; }
+  else if (missing.length && left <= 0) { cls = "bad"; badge = "見送り"; big = "残りに使えるお金がない"; }
+  else if (missing.length && room <= 0) { cls = "mid"; badge = "目標に届かない"; big = "損をしない上限 " + ms + "に" + yen(left) + "円"; }
+  else if (missing.length) {
+    big = (paid ? "あと " + ms + "に " : "全部で ") + yen(room) + "円 まで";
+    if (room / missing.length < 2000) { cls = "mid"; badge = "残りが少ない"; }
+    else badge = paid ? "続けてよさそう" : "買ってよい上限";
+    if (prices.slice(0, how).every(function (v) { return v === null; })) { cls = "mid"; badge = "買ってよい上限"; }   // 値札がまだ1つも無い＝緑にしない
+    notes.push("損をしない上限は " + yen(left) + "円");
+  } else {
+    big = (left < 0 ? "−" : "＋") + yen(Math.abs(left)) + "円";
+    if (left <= 0) { cls = "bad"; badge = "見送り"; }
+    else if (left < f.goal) { cls = "mid"; badge = "目標に届かない"; }
+    else badge = "買ってよさそう";
+  }
+  if (cls === "" && ask.length) { cls = "mid"; badge = "確かめてから"; }
+  // 🔴 手に持っている部品が見送りなら緑にしない＝いつも見えている帯に出す
+  if (no.length && cls !== "bad" && !minus) {
+    cls = "mid";
+    badge = "❌ この" + no.map(function (t) { return t.split("：")[0]; }).join("と") + "は見送り";
+  }
+  if (sell > 0 && !boardBad && !minus) {
+    notes.push("仕入れの合計 " + yen(paid) + "円／残したい利益 " + yen(f.goal) + "円");
+    notes.push("引かれるお金 " + yen(fee + ship + pack) + "円（手数料 " + yen(fee) + "［" + ratePct + "%］＋" + (yahoo ? "梱包 " : "送料・袋 ") + yen(ship + pack) + "）");
+    if (!bag) notes.push("※ バッグ代は入っていません");
+    if (yahoo) notes.push("※ ヤフオクは送料を落札者が払う計算");
+  }
+  if (boardBad && snowOwn(f).length) notes.push("買った物は「作りかけで残す」を押すと、見送りの物が単品に分かれます。一覧から控えられます");
+  snowOwn(f).forEach(function (o) {
+    if (o.i >= how || o.why) notes.push("※ 買った" + o.n + " " + yen(o.c) + "円は、このセットの計算に入っていません");
+  });
+  return { cls: cls, badge: badge, big: big, ask: ask, no: no, notes: notes, paid: paid, left: left, room: room, missing: missing,
+           // 全部買った後なら、赤字でも1セットで控えられる（部品ごとに入れると、1件で売ったとき残りが在庫に残る）
+           canKeep: !boardBad && !minus && !half.length && !missing.length && sell > 0 && paid > 0
+             && (left > 0 || f.parts.slice(0, how).every(function (p) { return p.b; })),
+           canPark: !minus && !half.length && snowOwn(f).length > 0 };
+}
+/** 値を下げる傷の札（売り方に入っている部品のぶんだけ）。 */
+function snowYel(f) {
+  var out = [];
+  for (var i = 0; i < f.how; i++) out = out.concat(f.parts[i].yel);
+  return out;
+}
+
+/** 作りかけに残す。→ 新しい箱（元の box・f は変えない）。買った物が無ければ box をそのまま返す。
+ *  ・買っていない部品は空にする。板が無いときは板の話（穴・名前・売値・履歴）も空＝別の板で古い値の緑を出さない
+ *  ・見送りになった部品は「単品」に分ける＝使ったお金を記録から落とさない */
+function snowPark(box, f, today) {
+  var own = snowOwn(f);
+  if (!own.length) return box;
+  var out = JSON.parse(JSON.stringify(box)), g = JSON.parse(JSON.stringify(f));
+  out.drafts = out.drafts || [];
+  var seq = out.drafts.reduce(function (a, d) { return Math.max(a, d.id); }, Number(out.seq) || 0);
+  var ok = own.filter(function (o) { return !o.why; }), bad = own.filter(function (o) { return o.why; });
+  var keep = ok.map(function (o) { return o.i; }), blank = snowBlank(), changed = false;
+  g.parts = g.parts.map(function (p, i) {
+    if (keep.indexOf(i) >= 0) return p;
+    if (snowNum(p.p) !== null || p.yel.length) changed = true;
+    return blank.parts[i];
+  });
+  if (keep.indexOf(1) < 0) { g.mk = ""; g.lack = false; }
+  if (keep.indexOf(0) < 0) ["hole", "used", "name", "sell", "hist", "cheap", "sells"].forEach(function (k) { g[k] = blank[k]; });
+  if (changed || keep.indexOf(0) < 0) g.low = false;
+  var at = -1;
+  out.drafts.forEach(function (d, i) { if (d.id === f.id) at = i; });
+  if (ok.length) {
+    g.id = at >= 0 ? f.id : ++seq;
+    var row = { id: g.id, f: g, u: today };
+    if (at >= 0) out.drafts[at] = row; else out.drafts.unshift(row);
+  } else {
+    if (at >= 0) out.drafts.splice(at, 1);
+    if (snowNum(f.extra) > 0) bad.push({ n: "部品", c: snowNum(f.extra), d: today, t: "", why: "セットの残り" });
+  }
+  bad.forEach(function (o) { out.drafts.unshift(snowSingle(f, o, ++seq, o.why, today)); });
+  out.seq = seq; out.now = null;
+  return out;
+}
+/** 部品 i を外して、別の物を入れられるように空ける。→ {box, f}（元の box・f は変えない）
+ *  🔴 買った物なら「単品」に分けて残す＝値段の書き換えで前の買い物を消さない。残りの買った物は作りかけに残り、画面はその続き */
+function snowSwap(box, f, i, today) {
+  var g = JSON.parse(JSON.stringify(f)), out = box, gone = [i];
+  if (snowOwn(f).some(function (o) { return o.i === i; })) {
+    var h = JSON.parse(JSON.stringify(f)), old = (box.drafts || []).map(function (d) { return d.id; });
+    if (!snowBad(h, i)) h.parts[i].red = ["セットから外した"];
+    snowOwn(h).forEach(function (o) { if (o.why && o.i !== i) gone.push(o.i); });
+    out = snowPark(box, h, today);
+    var mine = out.drafts.filter(function (d) { return d.f && (d.id === f.id || old.indexOf(d.id) < 0); })[0];
+    if (mine) g.id = mine.id; else { g.id = 0; g.extra = ""; }          // 買った物が残らなければ、部品代も単品へ移っている
+  }
+  var blank = snowBlank();
+  gone.forEach(function (k) { g.parts[k] = blank.parts[k]; });
+  if (gone.indexOf(1) >= 0) { g.mk = ""; g.lack = false; }
+  if (gone.indexOf(0) >= 0) ["hole", "used", "name", "sell", "hist", "cheap", "sells"].forEach(function (k) { g[k] = blank[k]; });
+  g.low = false;
+  return { box: out, f: g };
+}
+/** 箱の中身の形をそろえる。→ {box, bad}。bad＝形が崩れていて読めない物があった（呼ぶ側が元のデータを退避する） */
+function snowSane(box) {
+  var bad = false, blank = snowBlank();
+  function form(f) {
+    if (!f || typeof f !== "object" || !Array.isArray(f.parts) || f.parts.length !== 3) return null;
+    var ok = f.parts.every(function (p) { return p && typeof p === "object" && Array.isArray(p.red) && Array.isArray(p.yel); });
+    if (!ok || (f.plat !== "mercari" && f.plat !== "yahoo") || !(f.how >= 1 && f.how <= 3)) return null;
+    for (var k in blank) if (f[k] === undefined || f[k] === null) f[k] = blank[k];
+    return f;
+  }
+  if (box.drafts !== undefined && !Array.isArray(box.drafts)) { bad = true; box.drafts = []; }
+  box.drafts = (box.drafts || []).filter(function (d) {
+    var ok = !!d && typeof d.id === "number" && (d.one ? typeof d.one.c === "number" && d.one.c > 0 && !!d.one.n && !!d.one.name && (d.one.plat === "mercari" || d.one.plat === "yahoo") : !!form(d.f));
+    if (!ok) bad = true;
+    return ok;
+  });
+  if (box.now && !form(box.now)) { bad = true; box.now = null; }
+  return { box: box, bad: bad };
+}
+/** セットから外れた1点（単品）の行。 */
+function snowSingle(f, o, id, why, today) {
+  var mk = "";
+  SNOW_MAKERS.forEach(function (m) { if (m[0] === f.mk && m[0] !== "X") mk = m[1].split(/[「 ]/)[0]; });
+  var name = o.n === "板" ? (String(f.name).trim() || "スノーボード") + " 板"
+    : o.n === "バイン" ? (mk || "スノーボード") + " バイン" : "スノーボード " + o.n;
+  return { id: id, u: today, one: { n: o.n, name: name, c: o.c, d: o.d || today, t: o.t || "", why: why, plat: f.plat } };
+}
+/** 作りかけ1件に使った額（部品代も入れる）。 */
+function snowDraftPaid(d) {
+  if (d.one) return d.one.c;
+  return snowOwn(d.f).reduce(function (a, o) { return a + o.c; }, Math.max(0, snowNum(d.f.extra) || 0));
+}
+function snowDraftText(d, ratePct) {
+  if (d.one) return "単品 " + d.one.n + " " + yen(d.one.c) + "円（" + d.one.why + "）";
+  var own = snowOwn(d.f), ex = snowNum(d.f.extra), j = snowJudge(d.f, ratePct);
+  var head = own.map(function (o) { return o.n + " " + yen(o.c); }).join("・") + (ex > 0 ? "・部品 " + yen(ex) : "");
+  var board = own.some(function (o) { return o.i === 0; });
+  return (board ? String(d.f.name).trim() || "（名前なし）" : "（板はまだ）") + "（" + head + "）… "
+    + (!board ? "板を探す" : !(snowNum(d.f.sell) > 0) ? "売値はまだ"
+      : j.missing.length ? j.missing.join("と") + "に あと " + yen(Math.max(0, j.room)) + "円"
+      : "そろった・手残り " + (j.left < 0 ? "−" : "＋") + yen(Math.abs(j.left)) + "円");
+}
+/** 60日さわっていない作りかけか（印を出すだけ・自動では消さない）。 */
+function snowIdle(d, today) { return !!d.u && d.u < shiftDate(today, -60); }
+
+function snowDay(d) { return Number(d.slice(5, 7)) + "月" + Number(d.slice(8, 10)) + "日"; }
+/** 買った日＝いちばん早い部品の日。 */
+function snowBought(list, today) {
+  var ds = list.map(function (o) { return o.d; }).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+  return ds[0] || today;
+}
+/** 1セットの控えの文と、買った日・見込み。文の頭は summaryLine（計算機と同じ形）。
+ *  🔴 台帳には合計で1行＝部品ごとに分けて入れると、1件で売ったとき残りが在庫に残る。内訳は文に残す。 */
+function snowKeepRow(f, ratePct, platName, today) {
+  var j = snowJudge(f, ratePct), own = snowOwn(f).filter(function (o) { return o.i < f.how; });
+  var stores = [], ex = snowNum(f.extra), sell = snowNum(f.sell);
+  own.forEach(function (o) { var t = String(o.t).trim(); if (t && stores.indexOf(t) < 0) stores.push(t); });
+  var parts = own.map(function (o) {
+    var when = [/^\d{4}-/.test(o.d) ? snowDay(o.d) : "", String(o.t).trim()].filter(Boolean).join(" ");
+    return o.n + yen(o.c) + (when ? "(" + when + ")" : "");
+  });
+  if (ex > 0) parts.push("部品" + yen(ex));
+  parts = parts.concat(snowYel(f));
+  if (f.used) parts.push("取り付けた跡あり");
+  var pack = f.cover + Math.max(0, snowNum(f.bag) || 0);
+  var text = summaryLine({ memo: String(f.name).trim() || "スノーボード", store: stores.join("・"), qty: null, cost: j.paid, sell: sell,
+      profit: j.left, profitRate: j.left / sell * 100, platName: platName, rankMul: 1 })
+    + " ／ 内訳：" + safeMemo(parts.join("・"))
+    + (f.plat === "yahoo" ? "" : " ／ 送り方：宅急便 " + (f.ship === 2500 ? 200 : 180) + " 見込み" + yen(f.ship) + "円")
+    + (pack > 0 ? " ／ 梱包：カバー・袋 " + yen(pack) + "円" : "");
+  return { t: text, p: Math.round(j.left), b: snowBought(own, today) };
+}
+/** 部品だけの控え（売値が無い＝見込みは null）。 */
+function snowPartRow(one, platName) {
+  var store = safeMemo(String(one.t || "").trim());
+  return { t: "📦 出品する：" + safeMemo(one.name) + "（" + platName + "）仕入 " + yen(one.c) + "円" + (store ? " ／ 店：" + store : ""),
+           p: null, b: one.d };
+}
+/** 作りかけ1件を、部品だけの控え（1点＝1件）に直す。 */
+function snowPartRows(d, platName, today) {
+  if (d.one) return [snowPartRow(d.one, platName)];
+  var rows = snowOwn(d.f).map(function (o) { return snowPartRow(snowSingle(d.f, o, 0, "", today).one, platName); });
+  var ex = snowNum(d.f.extra);
+  if (ex > 0) rows.push(snowPartRow(snowSingle(d.f, { n: "部品", c: ex, d: today }, 0, "", today).one, platName));
+  return rows;
+}
+/** 控えた後の箱＝その作りかけを外し、売り方に入らなかった買った物を「単品」で残す。 */
+function snowAfterKeep(box, f, today) {
+  var out = JSON.parse(JSON.stringify(box));
+  out.drafts = (out.drafts || []).filter(function (d) { return d.id !== f.id; });
+  var seq = out.drafts.reduce(function (a, d) { return Math.max(a, d.id); }, Math.max(Number(out.seq) || 0, f.id || 0));
+  snowOwn(f).forEach(function (o) { if (o.i >= f.how) out.drafts.unshift(snowSingle(f, o, ++seq, o.why || "セットの残り", today)); });
+  out.seq = seq; out.now = null;
+  return out;
 }
 
 // ===CALC-END===
@@ -1594,7 +2049,7 @@ function renderKeeps() {
       + ((isNum(it.q) && it.q >= 2) ? " ×" + Math.round(it.q) : "")
       + (it.d === todayKey() ? "" : "（" + String(it.d).slice(5) + "）");
     var right = document.createElement("span");
-    right.textContent = (it.p >= 0 ? "＋" : "−") + yen(Math.abs(it.p)) + "円";
+    right.textContent = isNum(it.p) ? (it.p >= 0 ? "＋" : "−") + yen(Math.abs(it.p)) + "円" : "売値なし";   // 部品だけの控えは見込みが無い
     // 🔴 一発で消さない＝店での誤タップで控えが消える。
     //    ブラウザの確認ダイアログは使えない（出すと操作が止まる）ので**2度押し**にする。
     var del = document.createElement("span");
@@ -1757,6 +2212,9 @@ function switchPage(page) {
   });
   show("pageCalc", page === "calc");
   show("pageExp", page === "exp");
+  show("pageSnow", page === "snow");
+  show("snBar", page === "snow");
+  if (page === "snow") snowDraw();                    // 🧮 で直した手数料の率を反映する
   saveSaved({ page: page });
   window.scrollTo(0, 0);
 }
@@ -2026,6 +2484,412 @@ function startExpenses() {
   renderExpenses();
 }
 
+// ── 🏂 スノボ（画面まわり・2026-12-29）──────────────────────────
+// 判定・作りかけ・控えの文は CALC の snow… が決める。ここは「入れる・描く・残す」だけ。
+// 🔴 箱は設定とも控えとも別（片方が壊れても巻き添えにならない）。
+//    { drafts:[作りかけ], now:入力の途中, ranks:自分用の表, set:{覚える物}, seq }
+var SNOW_KEY = "shiire_calc_snow_v1";
+var snow = snowBlank();
+var snowState = { armed: 0, sure: false };
+
+function loadSnow() {
+  var r = snowSane(loadBox(SNOW_KEY, false, "スノボの作りかけ"));
+  if (r.bad && !STORE_LOCKED[SNOW_KEY]) {            // JSON としては読めるが形が崩れている＝元を退避してから、読める物だけで続ける
+    try {
+      var raw = localStorage.getItem(SNOW_KEY), n = 1, name = SNOW_KEY + "_broken";
+      while (localStorage.getItem(name) !== null && localStorage.getItem(name) !== raw) { n += 1; name = SNOW_KEY + "_broken" + n; }
+      localStorage.setItem(name, raw);
+      tellBroken(SNOW_KEY, "スノボの作りかけの一部が読めませんでした。元のデータは退避してあります（" + name + "）");
+    } catch (e) {
+      STORE_LOCKED[SNOW_KEY] = true;
+      tellBroken(SNOW_KEY, "スノボの作りかけの一部が読めず、退避もできませんでした。消さないよう、この保存を止めています");
+    }
+  }
+  return r.box;
+}
+/** → 保存できたか。書いたら読み直して確かめる（控えの saveKeeps と同じ作法） */
+function saveSnow(box) {
+  if (STORE_LOCKED[SNOW_KEY]) return false;          // 退避できなかった中身を上書きしない
+  try {
+    var raw = JSON.stringify(box);
+    localStorage.setItem(SNOW_KEY, raw);
+    return localStorage.getItem(SNOW_KEY) === raw;
+  } catch (e) { return false; }
+}
+/** 手数料の率。🧮 のタブで直した率があればそれ（同じ売り先で2つの率を使わない） */
+function snowRate(plat) {
+  var v = (loadSaved().rates || {})[plat];
+  return isNum(v) && v >= 0 && v <= 100 ? v : PLATFORMS[plat].rate;
+}
+
+function snowMsg(kind, text) {
+  el("snMsg").className = "msg " + kind;
+  el("snMsg").textContent = text;
+  show("snMsg", !!text);
+}
+var SNOW_NG = "この iPhone に保存できませんでした。空き容量を確かめてください（画面の入力はそのままです）。";
+
+/** 空の入力。覚える物（売る所・売り方・カバー・残したい利益）だけ引き継ぐ。 */
+function snowFresh() {
+  var f = snowBlank(), s = loadSnow().set || {};
+  if (s.plat === "yahoo" || s.plat === "mercari") f.plat = s.plat;
+  if (s.how >= 1 && s.how <= 3) f.how = s.how;
+  if (isNum(s.cover)) f.cover = s.cover;
+  if (isNum(s.goal)) f.goal = s.goal;
+  return f;
+}
+/** 入力が変わるたびに呼ぶ。🔴 買った物がある間は入力の途中も残す＝iPhone がページを閉じても消えない */
+function snowTouched(remember) {
+  snowState.sure = false; snowState.armed = 0;
+  snowMsg("", "");
+  var box = loadSnow();
+  box.now = snow.parts.some(function (p) { return p.b; }) ? snow : null;   // 値札がまだでも ✅ があれば残す
+  if (typeof remember === "string") { box.set = box.set || {}; box.set[remember] = snow[remember]; }   // 覚えるのは押した札だけ
+  if (!saveSnow(box) && box.now) snowMsg("ng", "⚠️ " + SNOW_NG);
+  snowDraw();
+}
+/** 画面の買った物を作りかけへ。→ "none"（買った物なし）／"ok"／"ng"（残せない＝呼ぶ側は画面を消さない） */
+function snowStash() {
+  if (!snow.parts.some(function (p) { return p.b; })) return "none";
+  var half = snowHalf(snow);
+  if (half.length) { snowMsg("ng", "✅を押した" + half.join("と") + "の値札が入っていません。値札を入れるか、✅を外してください（まだ何も消していません）。"); return "ng"; }
+  if (!snowJudge(snow, snowRate(snow.plat)).canPark) { snowMsg("ng", "0以下の数字があるので残せません。直してください。"); return "ng"; }
+  if (!saveSnow(snowPark(loadSnow(), snow, todayKey()))) { snowMsg("ng", "⚠️ " + SNOW_NG); return "ng"; }
+  return "ok";
+}
+/** 入力を入れ替えて全部描き直す。🔴 now を消すのは、呼ぶ側が作りかけ・控えに残した後だけ */
+function snowLoad(f) {
+  snow = f; snowState.sure = false; snowState.armed = 0;
+  ["Name", "Sell", "Bag", "Extra"].forEach(function (k) { el("sn" + k).value = f[k.toLowerCase()]; });
+  el("snMk").value = f.mk;
+  f.parts.forEach(function (p, i) { el("snIn" + i).value = p.p; el("snDay" + i).value = p.d; el("snShop" + i).value = p.t; });
+  el("snC0").open = true; el("snC1").open = false; el("snC2").open = false;
+  el("snFindMsg").textContent = "";
+  snowDraw();
+}
+function snowNext() {
+  var r = snowStash();
+  if (r === "ng") return;
+  snowLoad(snowFresh());
+  snowMsg("ok", r === "ok" ? "買った物があったので、作りかけに残してから空にしました" : "");
+  window.scrollTo(0, 0);
+}
+function snowResume(id) {
+  var r = snowStash();
+  if (r === "ng") return;
+  var d = loadSnow().drafts.filter(function (x) { return x.id === id; })[0];
+  if (!d || !d.f) return;
+  var f = snowBlank(), src = JSON.parse(JSON.stringify(d.f));
+  for (var k in src) f[k] = src[k];
+  snowLoad(f);
+  snowTouched();
+  snowMsg("ok", "続きを出しました" + (r === "ok" ? "（画面にあった買った物は、作りかけに残しました）" : ""));
+  window.scrollTo(0, 0);
+}
+
+/** 部品1つを空けて別の物を入れる。買った物は単品として作りかけに残す（保存できなければ何も変えない） */
+function snowReplace(i) {
+  if (snow.parts.some(function (p) { return p.b; }) && !snowJudge(snow, snowRate(snow.plat)).canPark) { snowStash(); return; }
+  var had = snow.parts[i].b;
+  if (had && !snowBad(snow, i) && snowState.armed !== "x" + i) { snowState.armed = "x" + i; snowDraw(); return; }   // 問題の無い買い物を外すときは2度押し
+  var before = snow.parts.map(function (p) { return p.b; }), r = snowSwap(loadSnow(), snow, i, todayKey());
+  var gone = SNOW_PARTS.filter(function (n, k) { return before[k] && !r.f.parts[k].b; });
+  if (had && !saveSnow(r.box)) { snowMsg("ng", "⚠️ " + SNOW_NG); return; }
+  snowLoad(r.f);
+  el("snC" + i).open = true;
+  snowTouched();
+  if (had) snowMsg("ok", "買った" + gone.join("と") + "は「単品」として作りかけに残しました。別の" + SNOW_PARTS[i] + "を入れられます");
+}
+
+/** 控えの箱へ足す（計算機の控えと同じ箱・同じ鍵の作り方）。→ 保存できたか */
+function pushKeeps(rows) {
+  var items = loadKeeps(), dev = deviceId(), today = todayKey(), head = keepKey(today, "", dev);
+  var seq = nextKeepSeq(items, today, dev, usedSeq(head)) - 1;
+  rows.forEach(function (r) {
+    seq += 1;
+    // d＝控えた日（並びと7日の掃除に使う）・b＝買った日（PC へ送る文に使う）
+    items.push({ d: today, b: r.b, t: r.t, p: r.p, q: 1, k: keepKey(today, seq, dev), s: "" });
+  });
+  if (!saveKeeps(items)) return false;
+  markSeqUsed(head, seq);
+  renderKeeps();
+  return true;
+}
+function snowKept(n) {
+  snowMsg("ok", "✅ " + (n > 1 ? n + "件" : "") + "控えました（未送信 " + keepTotals(loadKeeps()).n + "件）。🧮 仕入れ判断のタブから PC へ送れます");
+}
+function snowKeep() {
+  var rate = snowRate(snow.plat);
+  var j = snowJudge(snow, rate);
+  if (!j.canKeep) return;
+  var no = SNOW_PARTS.slice(0, snow.how).filter(function (n, i) { return !snow.parts[i].b; });
+  if ((no.length || j.left <= 0) && !snowState.sure) { snowState.sure = true; snowDraw(); return; }
+  var f = JSON.parse(JSON.stringify(snow)), today = todayKey();
+  f.parts.slice(0, f.how).forEach(function (p) { p.b = true; if (!p.d) p.d = today; });
+  var row = snowKeepRow(f, rate, PLATFORMS[f.plat].name, today);
+  // 🔴 順番＝控えを保存して確かめる → 作りかけを外す → 画面を空にする。控えられなければ何も消さない
+  if (!pushKeeps([row])) { snowMsg("ng", "⚠️ 控えを保存できませんでした。まだ控えていません（入力はそのままです）。"); return; }
+  var ok = saveSnow(snowAfterKeep(loadSnow(), f, today));
+  snowLoad(snowFresh());
+  if (ok) snowKept(1);
+  else snowMsg("ng", "控えには入りましたが、作りかけの一覧を直せませんでした。同じ物が一覧に残っていたら ✕ で消してください。");
+}
+function snowKeepParts(id) {
+  var box = loadSnow(), d = box.drafts.filter(function (x) { return x.id === id; })[0];
+  if (!d) return;
+  // セットは2度押し＝1点ずつの控えに分かれて、元に戻せない
+  if (!d.one && snowState.armed !== "p" + id) { snowState.armed = "p" + id; snowDrafts(); return; }
+  snowState.armed = 0;
+  var rows = snowPartRows(d, PLATFORMS[(d.one || d.f).plat].name, todayKey());
+  if (!pushKeeps(rows)) { snowMsg("ng", "⚠️ 控えを保存できませんでした。まだ控えていません。"); return; }
+  box.drafts = box.drafts.filter(function (x) { return x.id !== id; });
+  if (saveSnow(box)) snowKept(rows.length);
+  else snowMsg("ng", "控えには入りましたが、作りかけの一覧を直せませんでした。同じ物が残っていたら ✕ で消してください。");
+  snowDraw();
+}
+function snowRemove(id) {
+  if (snowState.armed !== id) { snowState.armed = id; snowDrafts(); return; }   // 1回目は「もう一度で消す」に変わるだけ
+  snowState.armed = 0;
+  var box = loadSnow();
+  box.drafts = box.drafts.filter(function (x) { return x.id !== id; });
+  if (!saveSnow(box)) snowMsg("ng", "⚠️ 消せませんでした。");
+  snowDraw();
+}
+
+// ── 描く ──
+/** 札を並べる。items＝[{v, n, cls, html}]・on(v)＝押されているか・pick(v)＝押したとき */
+function snowChips(id, items, on, pick) {
+  var box = el(id);
+  box.innerHTML = "";
+  items.forEach(function (it) {
+    var c = document.createElement("div");
+    c.className = "chip " + (it.cls || "");
+    c.setAttribute("role", "button");
+    c.setAttribute("aria-pressed", on(it.v) ? "true" : "false");
+    if (it.html) c.innerHTML = it.html;
+    c.appendChild(document.createTextNode(it.n));
+    c.addEventListener("click", function () {
+      // 🔴 iPhone は札を押しても値札の欄が選ばれたままのことがある＝先に離す（値札の鍵と「見た」の聞き直しは欄の出入りで決まる）
+      var a = document.activeElement;
+      if (a && a.tagName === "INPUT") a.blur();
+      pick(it.v);
+      snowTouched({ snPlat: "plat", snHow: "how", snCover: "cover", snGoal: "goal" }[id]);
+    });
+    box.appendChild(c);
+  });
+}
+function snowFlip(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
+function snowHoleSvg(k) {
+  var dots = { "4x4": [[8, 5], [18, 5], [8, 15], [18, 15]], "2x4": [[8, 4], [18, 4], [8, 10], [18, 10], [8, 16], [18, 16], [8, 22], [18, 22]],
+               "3d": [[13, 3], [8, 9], [18, 9], [13, 15], [8, 21], [18, 21]] }[k];
+  var body = dots ? dots.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.2" fill="#cfe0ff"/>'; }).join("")
+    : '<rect x="11" y="2" width="4" height="22" rx="2" fill="none" stroke="#cfe0ff" stroke-width="1.6"/>'
+      + (k === "old" ? '<circle cx="13" cy="13" r="5" fill="#e0a03a"/>' : "");
+  return '<svg viewBox="0 0 26 26" aria-hidden="true">' + body + "</svg>";
+}
+function snowLine2(box, text) {
+  var d = document.createElement("div");
+  d.className = "sm"; d.textContent = text; box.appendChild(d);
+}
+function snowDraw() {
+  var f = snow, yahoo = f.plat === "yahoo", j = snowJudge(f, snowRate(f.plat)), fit = snowFit(f.hole, f.mk);
+  var one = function (key) { return function (v) { return f[key] === v; }; };
+  var season = snowSeason(todayKey());
+  el("snSeason").className = "snSeason " + season.cls;
+  el("snSeason").textContent = season.text;
+
+  snowChips("snPlat", [{ v: "mercari", n: "メルカリ" }, { v: "yahoo", n: "ヤフオク" }], one("plat"), function (v) {
+    if (v === f.plat) return;
+    f.plat = v; f.sell = ""; f.hist = ""; f.low = false; f.sells = {};   // 送料込み／別で値段の意味が変わる
+    el("snSell").value = "";
+  });
+  snowChips("snHow", [{ v: 1, n: "板だけ" }, { v: 2, n: "板＋バイン" }, { v: 3, n: "3点" }], one("how"), function (v) {
+    if (v === f.how) return;
+    f.sells[f.how] = [f.sell, f.hist];                                  // 売値は売り方ごと＝前の売り方の値を使わない
+    var s = f.sells[v] || ["", ""];
+    f.how = v; f.sell = s[0]; f.hist = s[1]; f.low = false;
+    el("snSell").value = f.sell;
+  });
+  SNOW_PARTS.forEach(function (n, i) {
+    var p = f.parts[i], c = snowNum(p.p), why = snowBad(f, i), out = i >= f.how;
+    show("snC" + i, !out || p.b);                                       // 売り方の外でも、買った物は見せる
+    el("snS" + i).textContent = why ? "❌ " + why : c === null ? "まだ無い" : yen(c) + "円" + (p.b ? " ✅買った" : " 見ている") + (out ? "（使わない）" : "");
+    snowChips("snB" + i, [{ v: 1, n: p.b ? "✅ 買った" : "買ったら押す", cls: "ok" }], function () { return p.b; }, function () {
+      p.b = !p.b;
+      if (p.b && !p.d) { p.d = todayKey(); el("snDay" + i).value = p.d; }
+    });
+    show("snW" + i, p.b);
+    snowPriceLock(i);
+    el("snX" + i).textContent = snowState.armed === "x" + i ? "もう一度で、この" + n + "を単品に分ける" : p.b ? "🔁 これは単品に分けて、別の" + n + "を入れる" : "🔁 別の" + n + "に替える（この欄を空に）";
+    show("snX" + i, i > 0 && (c !== null || p.red.length > 0 || (i === 1 && !!f.mk)));
+    snowChips("snR" + i, SNOW_RED[i].map(function (x) { return { v: x, n: x, cls: "red" }; }), function (v) { return p.red.indexOf(v) >= 0; },
+      function (v) { snowFlip(p.red, v); if (p.red.length) p.none = false; });
+    snowChips("snN" + i, [{ v: 1, n: "✔ 見た・どれも無い", cls: "ok" }], function () { return p.none; }, function () { p.none = !p.none; if (p.none) p.red = []; });
+    snowChips("snY" + i, SNOW_YEL[i].map(function (x) { return { v: x, n: x }; }), function (v) { return p.yel.indexOf(v) >= 0; },
+      function (v) { snowFlip(p.yel, v); f.low = false; });
+  });
+  snowChips("snUsed", [{ v: 1, n: "ある＝「未使用」と書かない" }], function () { return f.used; }, function () { f.used = !f.used; });
+  snowChips("snLack", [{ v: 1, n: "ネジや円い板が無い" }], function () { return f.lack; }, function () { f.lack = !f.lack; });
+  snowChips("snHole", SNOW_HOLES.map(function (h) { return { v: h[0], n: h[1], html: snowHoleSvg(h[0]) }; }), one("hole"), function (v) { f.hole = f.hole === v ? "" : v; });
+  el("snFit").textContent = { ok: "✅ ", bad: "❌ ", mid: "🟡 ", un: "❔ " }[fit[0]] + fit[1];
+
+  var rank = snowRank(el("snTable").value, f.name);
+  el("snRank").textContent = rank ? "段：" + rank : "";
+  el("snLen").textContent = snowLenNote(f.name);
+  el("snSellLab").textContent = ["板だけ", "板＋バイン", "3点セット"][f.how - 1] + "で売れた値段（" + (yahoo ? "送料は別の落札額" : "送料込み") + "）";
+  snowChips("snHist", [{ v: "0", n: "0件" }, { v: "1", n: "1件" }, { v: "2", n: "2件〜" }], one("hist"), function (v) { f.hist = f.hist === v ? "" : v; });
+  snowChips("snCheap", [{ v: 1, n: "もっと安い売れ残りがある" }], function () { return f.cheap; }, function () { f.cheap = !f.cheap; });
+  snowChips("snLow", snowYel(f).length ? [{ v: 1, n: "傷の分、下げて入れた", cls: "ok" }] : [], function () { return f.low; }, function () { f.low = !f.low; });
+
+  show("snShipRow", !yahoo);
+  snowChips("snShip", [{ v: 2100, n: "180　2,100円" }, { v: 2500, n: "200　2,500円" }], one("ship"), function (v) { f.ship = v; });
+  snowChips("snCover", [{ v: 0, n: "なし" }, { v: 450, n: "450円" }, { v: 600, n: "600円" }], one("cover"), function (v) { f.cover = v; });
+  snowChips("snGoal", [{ v: 5000, n: "5,000円" }, { v: 10000, n: "1万円" }, { v: 15000, n: "1.5万円" }], one("goal"), function (v) { f.goal = v; });
+  el("snShipNow").textContent = (yahoo ? "送料は落札者" : yen(f.ship)) + "＋カバー " + f.cover;
+
+  // 判定：いちばん下の帯（いつも見える）と、理由つきの枠
+  var res = el("snRes"), bar = el("snBar"), badge = document.createElement("span"), top = document.createElement("div"), big = document.createElement("div");
+  badge.className = "badge"; badge.textContent = j.badge;
+  big.className = "big"; big.textContent = j.big;
+  bar.className = "snBar " + j.cls + (el("pageSnow").classList.contains("hidden") ? " hidden" : "");
+  bar.innerHTML = "";
+  top.appendChild(badge.cloneNode(true));
+  top.appendChild(big);
+  if (j.ask.length && j.cls !== "bad") {
+    var a = document.createElement("div");
+    a.className = "sm snAsk"; a.textContent = "🟡 確かめる事 " + j.ask.length + "つ：" + j.ask[0]; top.appendChild(a);
+  }
+  bar.appendChild(top);
+  res.className = "res " + j.cls;
+  res.innerHTML = "";
+  res.appendChild(badge);
+  if (j.no.length) snowLine2(res, "❌ この部品は見送り＝" + j.no.join("／") + "。別の物を探す");
+  if (j.cls !== "bad") j.ask.forEach(function (t) { snowLine2(res, "🟡 " + t); });
+  j.notes.forEach(function (t) { snowLine2(res, t); });
+
+  var no = SNOW_PARTS.slice(0, f.how).filter(function (n, i) { return !f.parts[i].b; });
+  el("snKeep").disabled = !j.canKeep;
+  el("snKeep").textContent = snowState.sure ? (no.length ? no.join("と") + "も買いましたか？ " : "") + (j.left <= 0 ? "赤字です。" : "") + "もう一度で控える" : "＋ " + (f.how === 1 ? "この板を控える" : "1セットとして控える");
+  el("snPark").disabled = !j.canPark;
+  snowDrafts();
+}
+function snowDrafts() {
+  var list = loadSnow().drafts, box = el("snList"), sum = 0, today = todayKey();
+  box.innerHTML = "";
+  list.forEach(function (d) {
+    var now = d.id === snow.id, row = document.createElement("div"), chips = document.createElement("div");
+    sum += snowDraftPaid(d);
+    row.className = "snDraft";
+    row.textContent = (now ? "✏ 編集中　" : "") + (snowIdle(d, today) ? "⏸ 60日止まっています　" : "") + snowDraftText(d, snowRate((d.one || d.f).plat));
+    chips.className = "chips";
+    // 編集中の物は画面の方が新しい＝一覧からは触らせない（残し直すか控える）
+    (now ? [] : [[d.one ? "" : "続きから", snowResume], [snowState.armed === "p" + d.id ? "もう一度で、1点ずつに分けて控える" : "部品だけで控える", snowKeepParts],
+      [snowState.armed === d.id ? "もう一度で消す" : "✕", snowRemove]]).forEach(function (b) {
+      if (!b[0]) return;
+      var c = document.createElement("div");
+      c.className = "chip"; c.setAttribute("role", "button"); c.textContent = b[0];
+      c.addEventListener("click", function () { b[1](d.id); });
+      chips.appendChild(c);
+    });
+    row.appendChild(chips);
+    box.appendChild(row);
+  });
+  show("snBox", list.length > 0);
+  el("snCount").textContent = list.length ? list.length + "件" : "";
+  el("snSum").textContent = "台帳にまだ入っていない " + yen(sum) + "円";
+  el("snJump").textContent = "🧩 作りかけ " + list.length + "件を見る ↓";
+  show("snJump", list.length > 0);
+  el("snowBadge").textContent = String(list.length);
+  show("snowBadge", list.length > 0);
+}
+/** 検索ページを開く（ここだけ電波が要る） */
+function snowFind(url) {
+  var q = String(snow.name).trim();
+  if (!q) { el("snFindMsg").textContent = "先にメーカーとモデル名を入れてください"; return; }
+  el("snFindMsg").textContent = "";
+  window.open(url.replace("{q}", encodeURIComponent(q)), "_blank", "noopener");
+}
+
+/** 買った部品の値札は書き換えられなくする＝別の物の値段で上書きして、前の買い物を消さない。打っている間は止めない */
+function snowPriceLock(i) {
+  var box = el("snIn" + i), p = snow.parts[i], lock = p.b && snowNum(p.p) > 0;
+  if (document.activeElement !== box) box.readOnly = lock;
+  show("snL" + i, lock);
+}
+function startSnow() {
+  SNOW_PARTS.forEach(function (n, i) {
+    el("snP" + i).innerHTML = '<div class="snPrice"><input id="snIn' + i + '" type="number" inputmode="numeric" placeholder="値札"><div class="chips" id="snB' + i + '" style="margin-top:0"></div></div>'
+      + '<div class="half hidden" id="snW' + i + '" style="margin-top:8px"><input id="snDay' + i + '" type="date" aria-label="買った日"><input id="snShop' + i + '" type="text" placeholder="買った店"></div>'
+      + '<div class="sm2 hidden" id="snL' + i + '">値札を直すときは、✅を外してから</div><button class="btn hidden" id="snX' + i + '" type="button" style="margin-top:8px"></button>'
+      + '<div class="lab"><span>' + (i ? "1つでもあれば、この" + n + "は見送り" : "1つでもあれば見送り") + '</span></div><div class="chips" id="snR' + i + '"></div><div class="chips" id="snN' + i + '"></div>'
+      + '<div class="lab"><span>直せる・値下げで売れる</span></div><div class="chips" id="snY' + i + '"></div>';
+    [["snIn", "p"], ["snDay", "d"], ["snShop", "t"]].forEach(function (x) {
+      el(x[0] + i).addEventListener("input", function () {
+        snow.parts[i][x[1]] = el(x[0] + i).value;
+        // 🔴 入っていた値札を変えた＝別の物かもしれない。前の物の「見た」を引き継がない
+        if (x[1] === "p" && snowState.was && snowState.was !== el("snIn" + i).value) {
+          snow.parts[i].none = false;
+          if (i === 0) { snow.hole = ""; snow.hist = ""; }              // 別の板かもしれない＝穴と履歴も聞き直す
+        }
+        snowTouched();
+      });
+    });
+    el("snIn" + i).addEventListener("focus", function () { snowState.was = el("snIn" + i).value; });
+    el("snIn" + i).addEventListener("blur", function () { setTimeout(function () { snowPriceLock(i); }, 0); });
+    el("snX" + i).addEventListener("click", function () { snowReplace(i); });
+  });
+  [["", "選ぶ"]].concat(SNOW_MAKERS).forEach(function (m) {
+    var o = document.createElement("option"); o.value = m[0]; o.textContent = m[1]; el("snMk").appendChild(o);
+  });
+  el("snMk").addEventListener("change", function () {
+    if (snow.mk && snow.mk !== el("snMk").value) { snow.parts[1].none = false; snow.lack = false; }   // メーカーが変わった＝別のバイン
+    snow.mk = el("snMk").value; snowTouched();
+  });
+  ["Name", "Sell", "Bag", "Extra"].forEach(function (k) {
+    el("sn" + k).addEventListener("input", function () {
+      snow[k.toLowerCase()] = el("sn" + k).value;
+      if (k === "Sell") snow.low = false;                               // 値段を変えたら「下げて入れた」は聞き直す
+      snowTouched();
+    });
+  });
+  el("snNext").addEventListener("click", snowNext);
+  el("snJump").addEventListener("click", function () { el("snBox").scrollIntoView(); });
+  el("snBar").addEventListener("click", function () { el("snRes").scrollIntoView({ block: "center" }); });
+  el("snKeep").addEventListener("click", snowKeep);
+  el("snPark").addEventListener("click", function () {
+    if (snowStash() !== "ok") return;
+    snowLoad(snowFresh());
+    snowMsg("ok", "🧩 作りかけに残し、画面を空にしました");
+  });
+  el("snFindM").addEventListener("click", function () { snowFind("https://jp.mercari.com/search?keyword={q}&status=sold_out"); });
+  el("snFindA").addEventListener("click", function () { snowFind("https://aucfan.com/search1/q-{q}/"); });
+
+  var box = loadSnow();
+  el("snTable").value = box.ranks || "";
+  el("snTable").addEventListener("input", function () {
+    var b = loadSnow(); b.ranks = el("snTable").value;
+    if (!saveSnow(b)) snowMsg("ng", "⚠️ " + SNOW_NG);
+    snowDraw();
+  });
+  // 前回、買った物が画面にあるまま閉じていたら、作りかけに移してから始める
+  var lost = false;
+  if (box.now) {
+    // 値札がまだの ✅ があれば、一覧へ移さず画面に出し直す（一覧に入れると、その部品が落ちる）
+    try { lost = !snowHalf(box.now).length && snowJudge(box.now, snowRate(box.now.plat)).canPark && saveSnow(snowPark(box, box.now, todayKey())); } catch (e) { lost = false; }
+  }
+  // 移せなかったら画面に出し直す＝次に触ったときに黙って上書きしない
+  snowLoad(box.now && !lost ? box.now : snowFresh());
+  if (lost) snowMsg("ok", "前回の途中の物を、下の「作りかけ」に残してあります");
+  else if (box.now) snowMsg("ok", "前回の途中の入力を、そのまま出しました");
+
+  // 数字を打つ間も判定が見えるように、帯をキーボードの上へ
+  var vv = window.visualViewport;
+  if (vv) {
+    var lift = function () { el("snBar").style.bottom = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) + "px"; };
+    vv.addEventListener("resize", lift); vv.addEventListener("scroll", lift);
+  }
+}
+
 // ── 起動 ────────────────────────────────────
 function start() {
   el("checkedOn").textContent = FEE_CHECKED_ON;
@@ -2089,8 +2953,9 @@ function start() {
 
   startKeeps();
   startExpenses();
+  startSnow();
   // 🔴 開いていたページは覚える。ただし既定は計算機（店で最初に要るのは判断のほう）
-  switchPage(saved.page === "exp" ? "exp" : "calc");
+  switchPage(saved.page === "exp" || saved.page === "snow" ? saved.page : "calc");
 }
 
 // ── 電波が無くても開けるか（控えの状態を正直に出す）─────────────
