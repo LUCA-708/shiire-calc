@@ -420,7 +420,7 @@ details[open] summary::after{content:" ▲"}
 <div class="foot">
   ✅済は「<b>渡した印</b>」であって「台帳に入った印」ではありません<br>
   （この iPhone からは、PC が取り込んだかどうかは分かりません）<br>
-  貼り付け先＝パソコンの sales_manager「経費を貼り付けて取り込む」
+  受け取る所＝パソコンの sales_manager「📋 iPhone の経費メモを受け取る」
 </div>
 </div><!-- /#pageExp -->
 
@@ -2101,7 +2101,7 @@ function renderKeeps() {
   show("calcBadge", t.n > 0);
 }
 
-/** PC へ渡す。🔴 **1件＝1通**で連投する（Task Desk は1通＝1タスク）。 */
+/** PC へ渡す。🔴 **1件＝1通**で連投する（Bot が動いていれば Task Desk にも入る＝1通＝1タスク）。 */
 function sendKeeps() {
   var url = loadSaved().webhook;
   if (!looksLikeWebhook(url)) { show("setupBox", true); keepMsg("ng", "先に送り先を設定してください。"); return; }
@@ -2118,8 +2118,8 @@ function sendKeeps() {
     if (done >= queue.length) {
       el("keepSend").disabled = false;
       renderKeeps();
-      keepMsg("ok", "✅ " + done + "件を Discord まで送りました。PC の Task Desk に入るのは、"
-        + "受け取り役（SD Bot）が動いているときです。止まっていても消えず、次に動かしたときに入ります。");
+      keepMsg("ok", "✅ " + done + "件を Discord まで送りました。PC の sales_manager で「📦 仕入れを受け取る」を開くと並びます。"
+        + "（台帳に入ったかどうかは、この iPhone からは分かりません）");
       return;
     }
     var it = queue[done];
@@ -2419,8 +2419,8 @@ function sendExpenses() {
       renderExpenses();
       el("expSend").disabled = false;
       copyMsg("ok", "✅ Discord へ" + (chunks.length > 1 ? chunks.length + "通に分けて" : "")
-        + "送りました。PC の Discord でその投稿を右クリック →「テキストをコピー」→ "
-        + "sales_manager の貼り付け画面へ。（✅済＝渡した印です。台帳に入ったかは PC 側で確かめてください）");
+        + "送りました。PC の sales_manager で「📋 iPhone の経費メモを受け取る」を開くと並びます。"
+        + "（✅済＝渡した印です。台帳に入ったかは PC 側で確かめてください）");
       return;
     }
     fetch(url, {
