@@ -1127,6 +1127,13 @@ function snowBlank() {
            mk: "", name: "", sell: "", hist: "", cheap: false, low: false, sells: {},
            ship: 2100, cover: 600, bag: "", extra: "", goal: 10000 };
 }
+/** 何か入れてあるか（覚える物＝売る所・売り方・カバー・残したい利益だけなら空と同じ）。 */
+function snowTyped(f) {
+  var b = snowBlank();
+  return f.parts.some(function (p) { return p.b || p.none || p.red.length > 0 || p.yel.length > 0 || [p.p, p.d, p.t].some(function (v) { return String(v || "").trim() !== ""; }); })
+    || ["hole", "used", "lack", "mk", "name", "sell", "hist", "cheap", "low", "bag", "extra"].some(function (k) { return String(f[k]) !== String(b[k]); })
+    || Object.keys(f.sells || {}).some(function (k) { return !!(f.sells[k][0] || f.sells[k][1]); });
+}
 /** 入力の字 → 整数。空は null（0 と区別する）。 */
 function snowNum(v) {
   if (v === null || v === undefined || String(v).trim() === "") return null;
@@ -2547,12 +2554,13 @@ function snowFresh() {
   if (isNum(s.goal)) f.goal = s.goal;
   return f;
 }
-/** 入力が変わるたびに呼ぶ。🔴 買った物がある間は入力の途中も残す＝iPhone がページを閉じても消えない */
+/** 入力が変わるたびに呼ぶ。🔴 入力の途中も残す＝🔎 でほかのページを見て戻ったとき、iPhone が読み直しても消えない
+ *  （✅ を押す前の物も・2027-01-02 👤決定） */
 function snowTouched(remember) {
   snowState.sure = false; snowState.armed = 0;
   snowMsg("", "");
   var box = loadSnow();
-  box.now = snow.parts.some(function (p) { return p.b; }) ? snow : null;   // 値札がまだでも ✅ があれば残す
+  box.now = snowTyped(snow) ? snow : null;
   if (typeof remember === "string") { box.set = box.set || {}; box.set[remember] = snow[remember]; }   // 覚えるのは押した札だけ
   if (!saveSnow(box) && box.now) snowMsg("ng", "⚠️ " + SNOW_NG);
   snowDraw();
@@ -2579,6 +2587,10 @@ function snowLoad(f) {
 function snowNext() {
   var r = snowStash();
   if (r === "ng") return;
+  if (r === "none") {                                // 買っていない途中の入力も残してある＝空にしたことも残す（開き直して出てこないように）
+    var box = loadSnow(); box.now = null;
+    if (!saveSnow(box)) { snowMsg("ng", "⚠️ " + SNOW_NG); return; }
+  }
   snowLoad(snowFresh());
   snowMsg("ok", r === "ok" ? "買った物があったので、作りかけに残してから空にしました" : "");
   window.scrollTo(0, 0);
@@ -2887,7 +2899,7 @@ function startSnow() {
   });
   // 前回、買った物が画面にあるまま閉じていたら、作りかけに移してから始める
   var lost = false;
-  if (box.now) {
+  if (box.now && box.now.parts.some(function (p) { return p.b; })) {   // 買っていない途中の入力は、そのまま画面へ
     // 値札がまだの ✅ があれば、一覧へ移さず画面に出し直す（一覧に入れると、その部品が落ちる）
     try { lost = !snowHalf(box.now).length && snowJudge(box.now, snowRate(box.now.plat)).canPark && saveSnow(snowPark(box, box.now, todayKey())); } catch (e) { lost = false; }
   }
