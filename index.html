@@ -1595,7 +1595,7 @@ function switchPlatform(plat) {
   // 率はその販売先の覚えている値、無ければ既定
   var saved = loadSaved();
   var rates = saved.rates || {};
-  el("rate").value = (rates[plat] !== undefined) ? rates[plat] : conf.rate;
+  el("rate").value = isNum(rates[plat]) ? rates[plat] : conf.rate;
   buildRateChips();
 
   // FBA 欄は Amazon のときだけ出す（灰色で残さない）
@@ -2094,7 +2094,7 @@ function renderKeeps() {
   show("keepBox", items.length > 0);
   show("keepSend", items.length > 0);
   el("keepSend").textContent = t.n ? "📤 未送信" + t.n + "件を PC へ送る" : "📤 送るものはありません";
-  el("keepSend").disabled = !t.n;
+  el("keepSend").disabled = !t.n || keepSending;
 
   var badge = el("calcBadge");
   badge.textContent = String(t.n);
@@ -2102,13 +2102,16 @@ function renderKeeps() {
 }
 
 /** PC へ渡す。🔴 **1件＝1通**で連投する（Bot が動いていれば Task Desk にも入る＝1通＝1タスク）。 */
+var keepSending = false;   // 送っている間は renderKeeps が押せる状態に戻さない（2本目が走ると残りが二重に届く）
 function sendKeeps() {
+  if (keepSending) return;
   var url = loadSaved().webhook;
   if (!looksLikeWebhook(url)) { show("setupBox", true); keepMsg("ng", "先に送り先を設定してください。"); return; }
 
   var queue = pendingKeeps(loadKeeps());
   if (!queue.length) { keepMsg("ng", "まだ送るものがありません。"); return; }
 
+  keepSending = true;
   el("keepSend").disabled = true;
   show("keepFallback", false);
   keepMsg("ok", "送っています…（" + queue.length + "件）");
@@ -2116,7 +2119,7 @@ function sendKeeps() {
   var done = 0;
   function step() {
     if (done >= queue.length) {
-      el("keepSend").disabled = false;
+      keepSending = false;
       renderKeeps();
       keepMsg("ok", "✅ " + done + "件を Discord まで送りました。PC の sales_manager で「📦 仕入れを受け取る」を開くと並びます。"
         + "（台帳に入ったかどうかは、この iPhone からは分かりません）");
@@ -2148,7 +2151,7 @@ function sendKeeps() {
 }
 
 function failSendKeep(why, rest, done) {
-  el("keepSend").disabled = false;
+  keepSending = false;
   // 🔴 手で貼る欄も**送るのと同じ文**にする。ここだけ素の文にすると、電波が無かった日の品だけ
   //    鍵なしで台帳に入り、二重登録を止められない（片側だけ直す型）。
   el("keepFallback").value = rest.map(function (it) { return sendLine(it); }).join("\n");
@@ -2823,6 +2826,11 @@ function snowPriceLock(i) {
   show("snL" + i, lock);
 }
 function startSnow() {
+  // 🔴 ボタンや一覧の札でも、先に欄を離す（snowChips と同じ理由＝選ばれたまま中身が入れ替わると、値札の鍵が前の物のまま残る）
+  el("pageSnow").addEventListener("click", function (e) {
+    var a = document.activeElement;
+    if (a && a.tagName === "INPUT" && a !== e.target) a.blur();
+  }, true);
   SNOW_PARTS.forEach(function (n, i) {
     el("snP" + i).innerHTML = '<div class="snPrice"><input id="snIn' + i + '" type="number" inputmode="numeric" placeholder="まずここに値札"><div class="chips" id="snB' + i + '" style="margin-top:0"></div></div>'
       + '<div class="half hidden" id="snW' + i + '" style="margin-top:8px"><input id="snDay' + i + '" type="date" aria-label="買った日"><input id="snShop' + i + '" type="text" placeholder="買った店"></div>'
@@ -2835,7 +2843,7 @@ function startSnow() {
         // 🔴 入っていた値札を変えた＝別の物かもしれない。前の物の「見た」を引き継がない
         if (x[1] === "p" && snowState.was && snowState.was !== el("snIn" + i).value) {
           snow.parts[i].none = false;
-          if (i === 0) { snow.hole = ""; snow.hist = ""; }              // 別の板かもしれない＝穴と履歴も聞き直す
+          if (i === 0) { snow.hole = ""; snow.hist = ""; snow.sells = {}; }   // 別の板かもしれない＝穴と履歴も聞き直す（ほかの売り方の控えも）
         }
         snowTouched();
       });
@@ -2933,7 +2941,7 @@ function start() {
   ["cost", "sell", "ship", "rate", "fba", "memo", "qty", "store"].forEach(function (id) {
     el(id).addEventListener("input", function () {
       if (id === "ship") { saveShipFor(state.plat, numOf(el("ship"))); shipTouchedByHand(); }
-      if (id === "rate") { var v = numOf(el("rate")); if (v !== null) saveRate(v); }
+      if (id === "rate") saveRate(numOf(el("rate")));   // 空にしたら空を覚える（読む側は初めの率に戻る）＝消す途中の「1」を残さない
       // 🔴 個数は覚えない（品ごとに変わる＝仕入値・売値を覚えないのと同じ理由）
       if (id === "store") saveSaved({ store: el("store").value, storeDate: todayKey() });
       update();
